@@ -1,0 +1,58 @@
+services:
+  app:
+    build: ./backend
+    container_name: mandados-intel-app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://mandados:mandados_secret_change_me@db:5432/mandados_intel
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=dev-secret-key-change-in-production-min-32-chars
+      - DEBUG=true
+      - COOKIE_SECURE=false
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend/app:/app/app:ro
+    restart: unless-stopped
+    networks:
+      - mandados-net
+
+  db:
+    image: postgres:16-alpine
+    container_name: mandados-intel-db
+    environment:
+      POSTGRES_USER: mandados
+      POSTGRES_PASSWORD: mandados_secret_change_me
+      POSTGRES_DB: mandados_intel
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mandados -d mandados_intel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mandados-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: mandados-intel-redis
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - mandados-net
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  mandados-net:
+    driver: bridge
