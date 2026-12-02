@@ -1,9 +1,8 @@
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
-from pathlib import Path
 
 from app.core.database import engine, Base
+from app.models.user import User  # ensure table is registered
 from app.routers import auth
 
 Base.metadata.create_all(bind=engine)
